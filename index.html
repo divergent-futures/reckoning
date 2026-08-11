@@ -213,6 +213,10 @@
     .wrap{max-width:none;padding:0}
   }
 
+
+  ul.srclist{margin:0 0 4px;padding-left:20px;font-size:13.5px;color:var(--ink2);line-height:1.6}
+  ul.srclist li{margin:7px 0}
+  ul.srclist b{color:var(--ink)}
   ol.method{margin:0;padding-left:22px;color:var(--ink2);font-size:15px}
   ol.method li{margin:11px 0}
   ol.method b{color:var(--ink)}
@@ -338,6 +342,46 @@
       <li style="margin:8px 0"><b>Buy the cheapest thing that moves heat and bench-test it.</b> Everything here is paper. Turn one judgement label into a measured one.</li>
       <li style="margin:8px 0"><b>Stop calculating after that.</b> The analysis has told you what it can. Past this point more arithmetic is avoidance.</li>
     </ol>
+  </div>
+
+
+  <h2>Sources</h2>
+  <p class="sub">Every measured figure in this document, with the place it came from. Links out, never embeds — nothing here loads unless you click it.</p>
+
+  <div class="card">
+    <h3>The interface ceiling</h3>
+    <ul class="srclist">
+      <li><b>41 W/m² sustained, 21 commercial vests on a thermal manikin</b> — Ciuha U., Valenčič T., Mekjavić I.B. (2020), <i>Cooling efficiency of vests with different cooling concepts over 8-hour trials</i>, Ergonomics 64(5) 625–639. Torso contact area 0.54 m², 35 °C / 35% RH. Retrieved via PubMed. <a href="https://doi.org/10.1080/00140139.2020.1853820">doi:10.1080/00140139.2020.1853820</a></li>
+      <li><b>NASA LCVG — 1.776 m² coverage, 262 W on the Apollo 12 EVA</b> (894.4 Btu/h), giving 148 W/m². <a href="https://encyclopedia.pub/entry/28482">encyclopedia.pub/entry/28482</a> · <a href="https://ntrs.nasa.gov/api/citations/20160005252/downloads/20160005252.pdf">NASA NTRS 20160005252</a></li>
+    </ul>
+
+    <h3>Battery cost and energy density</h3>
+    <ul class="srclist">
+      <li><b>13%/yr cost decline · 20.4% per doubling · 80 → 250 Wh/kg, 1991–2018 · 97% total decline</b> — Ziegler M.S. &amp; Trancik J.E. (2021), <i>Re-examining rates of lithium-ion battery technology improvement and cost decline</i>, Energy Environ. Sci. 14, 1635–1651. <a href="https://doi.org/10.1039/D0EE02681F">doi:10.1039/D0EE02681F</a> · <a href="https://arxiv.org/pdf/2007.13920">preprint</a></li>
+      <li><b>275 Wh/kg — best mainstream cell found, 2026</b> — BAK INR4695-330B, 33 Ah, 119 Wh, 430 g. <a href="https://www.batterydesign.net/bak-inr4695-330b/">specification</a></li>
+      <li><b>450 Wh/kg frontier, shipping in low volume</b> — Amprius SiCore, launched 2025. <a href="https://amprius.com/amprius-launches-sicore-450-wh-kg-high-energy-cell-with-near-term-mass-production-capability-to-scale/">announcement</a></li>
+      <li><b>Tesla 4680 at 232–244 Wh/kg</b> — below a good 18650, which is why a bigger can is not automatically a better cell. <a href="https://www.batterydesign.net/tesla-4680-cell/">specification</a></li>
+    </ul>
+
+    <h3>Solar</h3>
+    <ul class="srclist">
+      <li><b>$106.09/W (1976) → $0.377/W (2019), ~20% per doubling</b> — Our World in Data, learning curves. <a href="https://ourworldindata.org/learning-curve">ourworldindata.org/learning-curve</a></li>
+      <li><b>Learning rates across electricity supply technologies</b> — Rubin et al. <a href="https://www.cmu.edu/epp/iecm/rubin/PDF%20files/2015/A%20review%20of%20learning%20rates%20for%20electricity%20supply%20technologies.pdf">review (PDF)</a></li>
+    </ul>
+
+    <h3>The cold engine</h3>
+    <ul class="srclist">
+      <li><b>2.7 kg, 360 W max at 24 VDC, R-134a</b> — Aspen Systems LCM-600, the smallest complete liquid chiller module found. <a href="https://aspensystems.com/wp-content/uploads/2020/06/LCM-600.pdf">data sheet</a></li>
+      <li><b>Single-stage thermoelectric COP 0.3–0.7</b>, and the guidance that thermoelectrics suit jobs where the smallest compressor is far bigger than needed — TE Technology. <a href="https://tetech.com/faqs/">FAQ</a> · <a href="https://tetech.com/files/liquid_cooler/LC-066SSdatasheet.html">LC-066SS data sheet</a></li>
+      <li><b>Carnot limit</b> — COP = T<sub>cold</sub> / (T<sub>hot</sub> − T<sub>cold</sub>), temperatures in kelvin. Thermodynamics, not a citation.</li>
+    </ul>
+
+    <h3>Deliberately not charted</h3>
+    <ul class="srclist">
+      <li><b>Zero all-solid-state cells in customer products as of 2026</b>, against 2027–28 timelines that have moved before. <a href="https://liveinthefuture.org/stories/solid-state-battery-scorecard-2026">2026 battery scorecard</a></li>
+    </ul>
+
+    <div class="flag"><b>If a figure in this document is not in this list, it is judgement.</b> The 1996 chiller, frame and pump masses are reconstructions cross-checked against what was purchasable, not derived from a curve. The purpose-built 2056 chiller at 0.60 kg is reasoned from duty scaling and is the least supported number here.</div>
   </div>
 
   <div class="foot">
