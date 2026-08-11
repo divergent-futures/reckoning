@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<!--
+  Reckoning (working title) — the extrapolation instrument.
+  Companion to Prebuild. MIT. Zero network requests: no fetch, no XHR, no storage,
+  no script src, no img. Only <a href> source links, followed only if clicked.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reckoning — extrapolate it out, then bring it back</title>
+<style>
+  :root{
+    --ink:#15181d; --ink2:#3f4650; --ink3:#6b7280;
+    --line:#d9dde3; --line2:#eceff3;
+    --bg:#fbfaf8; --panel:#ffffff;
+    --accent:#1f4f8f; --accent-bg:#eef3fa;
+    --measured:#1a6b45; --measured-bg:#e7f4ed;
+    --observed:#8a5a12; --observed-bg:#fbf1de;
+    --judgement:#7a3b8f; --judgement-bg:#f5ebf8;
+    --warn:#8a3324; --warn-bg:#fbecea;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.6 var(--sans);
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:0 20px 80px}
+  header.top{border-bottom:1px solid var(--line);background:var(--panel)}
+  header.top .wrap{padding-top:26px;padding-bottom:22px}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+  h1 .wt{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.08em;
+    text-transform:uppercase;vertical-align:middle;margin-left:10px;
+    border:1px solid var(--line);border-radius:3px;padding:2px 6px}
+  .tagline{color:var(--ink2);margin:0 0 14px;max-width:62ch}
+  .sibling{font-size:14px;color:var(--ink3);margin:0}
+
+  /* ---- honesty banner ---- */
+  .honesty{
+    background:var(--accent-bg);border:1px solid #c9d8ec;border-radius:6px;
+    padding:14px 16px;margin:20px 0 0;font-size:14.5px;color:var(--ink2)
+  }
+  .honesty b{color:var(--ink)}
+  .honesty ul{margin:8px 0 0;padding-left:20px}
+  .honesty li{margin:3px 0}
+
+  /* ---- stage nav ---- */
+  nav.stages{
+    display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 0;
+    border-bottom:1px solid var(--line);padding-bottom:0
+  }
+  nav.stages button{
+    font:inherit;font-size:14px;background:none;border:1px solid transparent;
+    border-bottom:none;padding:9px 14px;cursor:pointer;color:var(--ink3);
+    border-radius:6px 6px 0 0;position:relative;top:1px
+  }
+  nav.stages button:hover{color:var(--ink)}
+  nav.stages button[aria-selected="true"]{
+    background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:650
+  }
+  nav.stages button .num{
+    display:inline-block;width:19px;height:19px;line-height:19px;text-align:center;
+    border-radius:50%;background:var(--line2);color:var(--ink2);font-size:11.5px;
+    margin-right:7px;font-weight:700
+  }
+  nav.stages button[aria-selected="true"] .num{background:var(--accent);color:#fff}
+  nav.stages button.later{opacity:.55}
+
+  section.stage{display:none;padding-top:26px}
+  section.stage.on{display:block}
+
+  h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+  h2 + .sub{color:var(--ink2);margin:0 0 22px;max-width:66ch;font-size:15px}
+  h3{font-size:15px;margin:26px 0 10px;letter-spacing:.01em}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:18px 20px;margin:0 0 16px
+  }
+  .card > h3:first-child{margin-top:0}
+
+  label.f{display:block;margin:0 0 14px}
+  label.f > span.lab{display:block;font-size:13.5px;font-weight:650;margin-bottom:5px}
+  label.f > span.hint{display:block;font-size:13px;color:var(--ink3);margin:-2px 0 6px;max-width:64ch}
+  input[type=text],input[type=number],textarea,select{
+    font:inherit;font-size:15px;width:100%;padding:8px 10px;
+    border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)
+  }
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row > *{flex:1 1 200px;min-width:0}
+
+  .btn{
+    font:inherit;font-size:14px;font-weight:600;padding:9px 15px;border-radius:6px;
+    border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer
+  }
+  .btn:hover{background:#1a4478}
+  .btn.ghost{background:#fff;color:var(--accent)}
+  .btn.ghost:hover{background:var(--accent-bg)}
+  .btn.small{font-size:13px;padding:6px 11px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0;align-items:center}
+
+  /* ---- evidence tags ---- */
+  .tag{
+    display:inline-block;font-size:10.5px;font-weight:750;letter-spacing:.07em;
+    text-transform:uppercase;padding:2px 7px;border-radius:3px;white-space:nowrap;
+    vertical-align:2px
+  }
+  .tag.measured{background:var(--measured-bg);color:var(--measured)}
+  .tag.observed{background:var(--observed-bg);color:var(--observed)}
+  .tag.judgement{background:var(--judgement-bg);color:var(--judgement)}
+  .tag.yours{background:var(--line2);color:var(--ink2)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:0 0 18px}
+  .legend div{display:flex;gap:7px;align-items:center}
+
+  /* ---- derivation steps ---- */
+  .step{
+    border:1px solid var(--line);border-radius:8px;background:var(--panel);
+    margin:0 0 12px;overflow:hidden
+  }
+  .step > .head{
+    display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+    padding:13px 16px;border-bottom:1px solid var(--line2);flex-wrap:wrap
+  }
+  .step .name{font-weight:650;font-size:15px}
+  .step .val{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--accent);white-space:nowrap}
+  .step .body{padding:12px 16px 14px;font-size:14px;color:var(--ink2)}
+  .step .work{
+    font-family:var(--mono);font-size:13px;background:#f7f8fa;border:1px solid var(--line2);
+    border-radius:5px;padding:9px 11px;margin:0 0 9px;color:var(--ink);
+    overflow-x:auto;white-space:pre-wrap;word-break:break-word
+  }
+  .step .why{margin:0;max-width:70ch}
+  .step .why + .why{margin-top:7px}
+
+  .headline{
+    border:2px solid var(--accent);background:var(--accent-bg);border-radius:8px;
+    padding:16px 18px;margin:0 0 18px
+  }
+  .headline .k{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+  .headline .v{font-family:var(--mono);font-size:28px;font-weight:700;margin:0 0 6px;letter-spacing:-.02em}
+  .headline .n{font-size:14px;color:var(--ink2);margin:0;max-width:70ch}
+
+  .flag{
+    border-left:3px solid #b8862b;background:#fdf8ee;border-radius:0 6px 6px 0;
+    padding:12px 15px;margin:14px 0;font-size:14px;color:var(--ink2)
+  }
+  .flag b{color:var(--ink)}
+  .flag.hard{border-left-color:#a2452f;background:#fcf0ed}
+
+  /* ---- tables ---- */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+  th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);font-weight:700;
+     border-bottom:1px solid var(--line)}
+  td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+  tbody tr:hover{background:#fafbfc}
+  tr.total td{border-top:2px solid var(--line);border-bottom:none;font-weight:700;padding-top:11px}
+  tr.pad td{background:#fdfaf3}
+  tr.sub td{background:#f7f8fa;font-weight:650;font-size:12.5px;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--ink2)}
+  .bom input{padding:5px 7px;font-size:13.5px;border-color:var(--line2)}
+  .bom input.num{text-align:right;font-family:var(--mono)}
+  .bom td{padding:5px 6px}
+  .del{background:none;border:none;color:var(--ink3);cursor:pointer;font-size:16px;line-height:1;padding:4px 6px;border-radius:4px}
+  .del:hover{background:#fbecea;color:var(--warn)}
+
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  details.src{margin:14px 0 0;font-size:13.5px}
+  details.src summary{cursor:pointer;color:var(--accent);font-weight:600;padding:4px 0}
+  details.src ul{margin:8px 0 0;padding-left:20px;color:var(--ink2)}
+  details.src li{margin:5px 0;word-break:break-word}
+  a{color:var(--accent)}
+
+  .foot{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:13.5px;color:var(--ink3);max-width:74ch}
+  .foot p{margin:0 0 9px}
+
+  .stub{border:1px dashed var(--line);border-radius:8px;padding:22px;background:#fff;color:var(--ink2);font-size:14.5px}
+  .stub h3{margin-top:0}
+
+
+  /* ---- decade charts ---- */
+  .dfig{margin:0 0 22px;background:#fcfcfb;border:1px solid var(--line);border-radius:8px;padding:14px 16px 12px}
+  .dfig svg{display:block;width:100%;height:auto;overflow:visible}
+  .dfig figcaption{font-size:13.5px;color:var(--ink2);margin-top:10px;max-width:74ch;line-height:1.55}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:0 16px}
+  .dax{font:10.5px var(--mono);fill:#898781}
+  .dttl{font:600 12px var(--sans);fill:#0b0b0b}
+  .dhit{cursor:crosshair}
+  .dlegend{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:0 0 16px}
+  .dlegend span{display:flex;gap:7px;align-items:center}
+  .dlegend i{width:13px;height:13px;border-radius:3px;display:inline-block}
+  .dlegend i.dashline{width:22px;height:0;border-top:2px dashed #52514e;border-radius:0}
+  #dtip{position:fixed;pointer-events:none;background:#15181d;color:#fff;font:12px var(--mono);
+    padding:5px 9px;border-radius:5px;opacity:0;transition:opacity .1s;z-index:50;white-space:nowrap}
+
+  @media print{
+    body{background:#fff;font-size:11.5pt}
+    nav.stages,.btnrow,.honesty,header.top .sibling,.del,.noprint{display:none!important}
+    section.stage{display:block!important;page-break-before:always;padding-top:0}
+    section.stage:first-of-type{page-break-before:avoid}
+    .card,.step,.headline{border-color:#bbb;break-inside:avoid}
+    input,textarea,select{border:none;padding:0;background:none;font-size:11.5pt}
+    a{color:#000;text-decoration:none}
+    details.src[open] ul{display:block}
+    .wrap{max-width:none;padding:0}
+  }
+
+  ol.method{margin:0;padding-left:22px;color:var(--ink2);font-size:15px}
+  ol.method li{margin:11px 0}
+  ol.method b{color:var(--ink)}
+  h2{font-size:21px;margin:38px 0 4px;letter-spacing:-.01em}
+  h2+.sub{color:var(--ink2);margin:0 0 16px;max-width:70ch;font-size:15px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Reckoning<span class="wt">working title</span></h1>
+    <p class="tagline">Take one idea — even a silly one — and extrapolate it as far as it will go, to see what shakes out at the other end of the tree. Then bring it back to a decision you can act on this week.</p>
+    <p class="sibling">Companion to Prebuild. Prebuild answers <em>what do I build and what does it cost</em>. Reckoning answers <em>why doesn't this work yet, and when will it</em>. Free, MIT licensed, zero network requests.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="honesty">
+    <b>Why it's called Reckoning.</b> Dead reckoning is navigation by extrapolating forward from a known fix, using a known speed and heading. That is exactly this method: take a measured present, apply measured rates, project. It also carries the right warning — <b>dead reckoning accumulates error</b>, which is why a navigator checks it against a real fix whenever one is available. Here, that fix is the past: the method is run <em>backwards</em> to a year we can verify before it is trusted forwards.
+  </div>
+
+  <div class="card noprint" style="margin-bottom:20px">
+    <h3>Run this against your own design</h3>
+    <p class="sub" style="margin-bottom:12px">Reckoning ships with the Pit Cooler loaded as its specimen. Feed it a JSON exported from Prebuild and the <b>system-mass panel</b> recomputes against your governing number and run time, and the specimen table re-reads your interface. The other three panels do not change, and should not — they are technology history, not outputs of your design.</p>
+    <label class="btn ghost small" style="cursor:pointer;display:inline-block">Load a Prebuild JSON<input type="file" id="loadSession" accept=".json,application/json" style="display:none"></label>
+    <span id="sessionState" style="font-size:13.5px;color:var(--ink3);margin-left:12px">Specimen: Pit Cooler 5000 — Qc 60 W, 8 h, 1.60 m² interface</span>
+  </div>
+
+  <h2>The method, in five moves</h2>
+  <p class="sub">This is the shape of the whole thing. Everything below is one worked example of it.</p>
+
+  <div class="card">
+    <ol class="method">
+      <li><b>Take the idea seriously, however silly.</b> The Pit Cooler 5000 is a wearable air conditioner. It fails the market test entirely and passes every engineering test, which is exactly what makes it a good specimen — nothing is riding on the answer being flattering.</li>
+      <li><b>Find the one number it hangs on, then find what really sets it.</b> Almost always an interface nobody looked up, sitting upstream of every calculation that follows.</li>
+      <li><b>Extrapolate all the way out.</b> Every architecture, every chemistry, thirty years back and thirty forward. Deliberately past the point of usefulness, because the pattern is only visible from out there.</li>
+      <li><b>Check the method backwards before trusting it forwards.</b> If it cannot retrodict a year you can verify, it is astrology with a spreadsheet.</li>
+      <li><b>Bring it back.</b> Separate what is permanent from what merely has a date on it, and say what to do on Monday.</li>
+    </ol>
+    <div class="flag"><b>The fourth move is the one people skip</b>, and it is the one that separates an extrapolation from a wish. It is also the cheapest: the past is already recorded.</div>
+  </div>
+
+  <h2>Move 1–2 · The specimen, and the number it hung on</h2>
+  <div class="card">
+    <table><tbody>
+      <tr><th style="width:34%">The object</th><td>A wearable cooling rig. Chilled coolant to a body, all day, in summer heat.</td></tr>
+      <tr><th>The governing number, as claimed</th><td><b style="font-family:var(--mono)">150 W</b> of cooling — reasoned from metabolic output of 115–520 W</td></tr>
+      <tr><th>What actually sets it</th><td>Skin contact area × achievable heat flux. <b>Nobody looked it up.</b></td></tr>
+      <tr><th>Measured ceiling, vest coverage</th><td><b style="font-family:var(--mono)">~25 W</b> — 0.60 m² × 41 W/m², the best sustained flux across 21 commercial vests on a thermal manikin</td></tr>
+      <tr><th>The gap</th><td>The ask was <b>6.1×</b> what the interface can pass. No chiller or battery on the market changes that.</td></tr>
+    </tbody></table>
+    <div class="flag hard"><b>This is the general result, and it is worth more than the specimen.</b> The governing number was reasoned from how much heat a body <em>produces</em> and never checked against how much a garment can <em>accept</em>. Getting it wrong by 2.5× is how a plausible-looking product turns out to be unbuildable — and it stays plausible the whole way, because everything downstream is arithmetic performed correctly on a wrong input.</div>
+    <div class="flag"><b>What fixed it was not a better machine.</b> Full-body tubing takes the interface to 1.60 m² and the ceiling to ~66 W. The plant did not improve. The interface got bigger. That is the only line in the entire design that can move the governing number.</div>
+  </div>
+
+  <h2>Move 3 · Extrapolate all the way out</h2>
+  <p class="sub">Four cold engines × nine battery chemistries = 36 combinations, plus every decade from 1996 to 2056. Most of it is wrong, and that is the point — an option you never listed looks exactly like an option that lost, and neither argues its case.</p>
+
+  <div class="card">
+    <h3>What the exhaustive sweep found that no single option could show</h3>
+    <div class="flag"><b>The granularity law.</b> A battery pack's minimum size is <b>bus voltage × cell capacity in amp-hours</b>. Write it out and the chemistry, the cell voltage and the watt-hours per kilogram all cancel. So a 6 Ah LFP cell works and a 105 Ah LFP cell does not — same chemistry, same volts, seventeen times the quantum. <b>It was never about the chemistry.</b> That law is invisible from any one option; it needs the whole spread, sorted.</div>
+    <div class="flag"><b>Sorting by one column would have hidden all of it.</b> Rank on energy density and the 4695 wins. On cost per watt-hour, the prismatic LFP. On parts count, the bought module. On cycle life, LTO by a factor of ten. Every one of those rankings is correct and every one answers a question you did not ask.</div>
+    <div class="flag"><b>And it caught an error in its own author's work.</b> The design carried a 21700 <em>power</em> cell rated to 25 A, for a system drawing 3 A. An ordinary 18650 energy cell beat it on density, on granularity <em>and</em> on price. Chosen out of habit, optimised against the wrong axis, and only visible once everything sat in one table.</div>
+  </div>
+
+  <div id="decades"></div>
+
+  <h2>Move 4 · Check it backwards</h2>
+  <div class="card">
+    <p class="sub" style="margin-bottom:14px">The same specification, rebuilt with the technology of 1996, using the same rates run in reverse.</p>
+    <div class="scroll"><table><thead><tr><th>1996</th><th>Then</th><th>Now</th></tr></thead><tbody>
+      <tr><td>Cell specific energy</td><td class="num">~99 Wh/kg</td><td class="num">275 Wh/kg</td></tr>
+      <tr><td>Battery for the same run</td><td class="num">~8.9 kg</td><td class="num">3.3 kg</td></tr>
+      <tr><td>That battery's cost</td><td class="num"><b>~$22,000</b></td><td class="num">$341</td></tr>
+      <tr><td>Miniature DC liquid chiller</td><td>did not exist — a 2000s product</td><td>2.7 kg, off the shelf</td></tr>
+      <tr><td>Flexible PV</td><td>amorphous silicon, ~⅓ the efficiency</td><td>170 W/m²</td></tr>
+      <tr><td>R-134a refrigerant</td><td><b>available</b> — one thing worked</td><td>available</td></tr>
+      <tr class="total"><td>Whole system</td><td class="num">~27.9 kg</td><td class="num">12.3 kg</td></tr>
+    </tbody></table></div>
+    <div class="flag"><b>The method retrodicts, so it has earned a little trust going forwards.</b> Four of the eight subsystems could not be bought at all in 1996. The idea was not worse then — the shelf was emptier. A $22,000 battery settles it on its own.</div>
+  </div>
+
+  <h2>Move 5 · Bring it back</h2>
+  <p class="sub">Out at the end of the tree you find the pattern. Then you have to come home with something actionable, or the whole exercise was entertainment.</p>
+
+  <div class="card">
+    <h3>Four kinds of constraint, and only three of them move</h3>
+    <table><tbody>
+      <tr><th style="width:26%;color:var(--warn)">Physics floor</th><td><b>Never moves.</b> Coolant mass, conservation of energy, the ~20% of body weight a human carries all day, the physiological ceiling on skin heat flux.</td></tr>
+      <tr><th style="color:var(--observed)">Technology-limited</th><td><b>Moves with time</b>, on curves you can cite. Battery Wh/kg, solar W/kg, materials.</td></tr>
+      <tr><th style="color:var(--accent)">Market-limited</th><td><b>Moves with volume, not time.</b> The chiller is 2.7 kg rated near 600 W, doing 60 W. A purpose-built one is not a physics problem or a technology problem — nobody makes it because nobody has needed one.</td></tr>
+      <tr><th style="color:var(--measured)">Cost-limited</th><td><b>Falls fastest of all</b>, and affects price rather than mass. Conflating cost and mass is the usual error.</td></tr>
+    </tbody></table>
+    <div class="flag hard"><b>The market-limited category is the one that matters, and it had no name until this exercise produced it.</b> It is moved by somebody selling enough units to justify tooling. <b>A product launch is not incidental to fixing it — a product launch is the mechanism.</b> That is the entire connection between extrapolating a silly idea and running a crowdfunding campaign.</div>
+  </div>
+
+  <div class="card">
+    <h3>Two forward paths, never blended</h3>
+    <div class="scroll"><table><thead><tr><th>Path</th><th class="num">2056 system</th><th class="num">All-up</th><th class="num">% of a 70 kg carrier</th><th>Kind of claim</th></tr></thead><tbody>
+      <tr><td><b>Iterated</b> — today's technology on its own curve</td><td class="num">9.2 kg</td><td class="num">15.2 kg</td><td class="num">22%</td><td>Extrapolation of things already happening</td></tr>
+      <tr><td><b>Purpose-built</b> — somebody builds a cold engine for this size</td><td class="num">4.8 kg</td><td class="num">10.8 kg</td><td class="num" style="color:var(--measured);font-weight:700">15%</td><td><b>Market bet</b> — contingent on a commercial decision nobody has made</td></tr>
+    </tbody></table></div>
+    <div class="flag"><b>Blending these is how extrapolation becomes marketing.</b> Averaged into one "the future will be better" line, 4.8 and 9.2 become something that looks reachable by waiting. It isn't: iterated alone lands at 22% of body weight, still above the comfortable carry band. <b>The curves do not finish this design. Volume does.</b></div>
+    <div class="flag hard"><b>Say plainly what the optimistic path is: a market bet, not a technology curve.</b>
+      Every figure in the iterated column is an extrapolation of something already happening. The purpose-built
+      column is not. It rests on one specific commercial event — <b>somebody deciding to tool a cold engine sized
+      for 60 W</b> — and no amount of waiting causes that. It is a bet on demand existing, which is a different
+      kind of claim from a bet on physics or on manufacturing improving. If that bet does not land, the honest
+      forecast for 2056 is the iterated column: <b>9.2 kg, 22% of body weight, still above the carry band.</b>
+      Nothing else in this document is contingent on a decision by a person who has not made it yet.</div>
+
+    <div class="flag hard"><b>And here is where an extrapolation ends.</b> In the purpose-built column the heaviest single item is the <b>coolant</b> — 25% of the system, and the one line with no technology in it anywhere. The design has converged on its physics floor. <b>An extrapolation ends not at a date you picked, but at the moment the irreducible term becomes the largest one.</b></div>
+  </div>
+
+  <div class="card">
+    <h3>What to do on Monday</h3>
+    <p class="sub" style="margin-bottom:12px">The bring-it-back test: if thirty years of analysis does not change what you do this week, it was entertainment.</p>
+    <ol style="margin:0;padding-left:22px;color:var(--ink2);font-size:14.5px">
+      <li style="margin:8px 0"><b>Measure the interface.</b> Everything is linear in it and nobody has put a garment on a body and measured it. One afternoon.</li>
+      <li style="margin:8px 0"><b>Email two manufacturers</b> for a capacity curve at your actual temperatures. No datasheet publishes a COP; the least defensible number in the whole analysis is one email away from being measured.</li>
+      <li style="margin:8px 0"><b>Buy the cheapest thing that moves heat and bench-test it.</b> Everything here is paper. Turn one judgement label into a measured one.</li>
+      <li style="margin:8px 0"><b>Stop calculating after that.</b> The analysis has told you what it can. Past this point more arithmetic is avoidance.</li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <p><b>What this is.</b> One worked example of a method, not a forecast. Every rate is cited and every projection states its conditions. The optimistic path is informed speculation and is labelled as such wherever it appears.</p>
+    <p><b>Honesty note that cuts against the optimism.</b> Lithium-ion specific energy rose 4.3%/yr from 1991 to 2018 and about 1.2%/yr across mainstream cells since. Extrapolating the long-run rate to today overshoots the best available cell by 27%. Curves flatten, and a forecast that does not allow for that is a wish.</p>
+    <p><b>Nothing here has been built or measured.</b> It is paper end to end. Say "computed against," never "proven."</p>
+    <p><b>Licence.</b> MIT. <b>Privacy.</b> One HTML file, zero network requests — no fetch, no storage, no analytics. The only outbound traffic is source links, and only if you click one.</p>
+  </div>
+
+</div>
+<div id="dtip"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var fmt = function(v, dp){ return !isFinite(v) ? "—" : v.toFixed(dp===undefined?1:dp); };
+  var tag = function(t){ return '<span class="tag '+t+'">'+t+'</span>'; };
+  var fork = {cold:"vc", batt:"nmc"};
+  var COLD = {vc:{name:"Vapour compression"}};
+  var BATT = {nmc:{name:"21700 NMC"}};
+
+  /* ---- the decade view: 30 years back, 30 forward ----
+     One panel per metric. Never two y-scales on one plot. Past is solid and
+     future is dashed, so the distinction survives greyscale and colour blindness.
+     Palette: blue #2a78d6 / orange #eb6834 — validated for CVD separation. */
+
+  var YEARS = [1996, 2006, 2016, 2026, 2036, 2046, 2056];
+
+  var PANELS = [
+    { key:"mass", title:"System mass, same specification",
+      unit:"kg", log:false, hero:true,
+      past:[27.9, 18.9, 14.1, 12.2],
+      a:[12.2, 10.9, 9.9, 9.2],   b:[12.2, 7.5, 5.8, 4.8],
+      ref:{v:14.0, t:"20% of a 70 kg carry — the comfortable band"},
+      note:"Battery mass fell 3.5× across these decades. System mass fell only 2.3×, and the improvement is <b>decelerating</b> — because what is left is market-limited rather than technology-limited. This panel is the argument against waiting." },
+    { key:"wh", title:"Cell specific energy",
+      unit:"Wh/kg", log:false,
+      past:[99, 150, 229, 275],
+      a:[275, 310, 349, 393],  b:[275, 450, 559, 695],
+      ref:{v:450, t:"silicon-anode frontier, shipping today in low volume"},
+      note:"The long-run 1991–2018 rate predicts <b>349 Wh/kg</b> for 2026. The best mainstream cell actually available is <b>275</b> — a 27% overshoot. The curve flattened, and the optimistic line here is anchored to a cell that exists rather than to a trend." },
+    { key:"cost", title:"Battery price, indexed to 2026",
+      unit:"×", log:true,
+      past:[65.2, 16.2, 4.03, 1.00],
+      a:[1.00, 0.40, 0.20, 0.12],  b:[1.00, 0.248, 0.062, 0.015],
+      note:"At 13%/yr the same pack cost about <b>$22,000</b> in 1996 and $341 now. Cost falls far faster than mass — a design becomes affordable long before it becomes light, and conflating those two is the usual error. Log scale." },
+    { key:"solar", title:"Solar module price",
+      unit:"$/W", log:true,
+      past:[7.69, 2.07, 0.56, 0.15],
+      a:[0.15, 0.09, 0.06, 0.05],  b:[0.15, 0.04, 0.011, 0.003],
+      note:"From $106.09/W in 1976 to $0.377 in 2019 — about −12.3%/yr, and roughly 20% per doubling of cumulative capacity. Log scale." }
+  ];
+
+  function drawPanel(pn){
+    var W = pn.hero ? 860 : 410, H = pn.hero ? 300 : 240;
+    var L = 54, R = 16, T = 26, B = 38;
+    var iw = W-L-R, ih = H-T-B;
+    var all = pn.past.concat(pn.a, pn.b);
+    if(pn.ref) all = all.concat([pn.ref.v]);
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    if(pn.log){ lo = Math.max(lo, 1e-4); }
+    else { lo = Math.min(0, lo); }
+    var pad = pn.log ? 0 : (hi-lo)*0.10;
+    hi += pad;
+
+    function sx(i){ return L + iw*i/(YEARS.length-1); }
+    function sy(v){
+      if(pn.log){
+        var a=Math.log10(lo), b=Math.log10(hi), t=(Math.log10(Math.max(v,lo))-a)/(b-a);
+        return T + ih*(1-t);
+      }
+      return T + ih*(1 - (v-lo)/(hi-lo));
+    }
+    function path(vals, startIdx){
+      return vals.map(function(v,i){ return (i?'L':'M') + sx(startIdx+i).toFixed(1) + ' ' + sy(v).toFixed(1); }).join(' ');
+    }
+
+    var g = '<svg viewBox="0 0 '+W+' '+H+'" class="dviz" role="img" aria-label="'+esc(pn.title)+'">';
+
+    /* gridlines + y ticks */
+    var ticks = [];
+    if(pn.log){
+      var e0 = Math.floor(Math.log10(lo)), e1 = Math.ceil(Math.log10(hi));
+      for(var e=e0; e<=e1; e++){ var v=Math.pow(10,e); if(v>=lo && v<=hi) ticks.push(v); }
+    } else {
+      for(var i=0;i<=4;i++) ticks.push(lo + (hi-lo)*i/4);
+    }
+    ticks.forEach(function(v){
+      var y = sy(v);
+      g += '<line x1="'+L+'" y1="'+y.toFixed(1)+'" x2="'+(W-R)+'" y2="'+y.toFixed(1)+'" stroke="#e1e0d9" stroke-width="1"/>';
+      var lab = pn.log ? (v>=1? String(v) : v.toFixed(v<0.01?3:2)) : (hi>50? v.toFixed(0) : v.toFixed(hi<5?1:0));
+      g += '<text x="'+(L-8)+'" y="'+(y+3.5).toFixed(1)+'" class="dax" text-anchor="end">'+lab+'</text>';
+    });
+
+    /* now divider */
+    var nx = sx(3);
+    g += '<line x1="'+nx+'" y1="'+T+'" x2="'+nx+'" y2="'+(T+ih)+'" stroke="#898781" stroke-width="1" stroke-dasharray="3 3"/>';
+    g += '<text x="'+(nx+5)+'" y="'+(T+10)+'" class="dax" fill="#52514e">now</text>';
+
+    /* reference line */
+    if(pn.ref){
+      var ry = sy(pn.ref.v);
+      g += '<line x1="'+L+'" y1="'+ry.toFixed(1)+'" x2="'+(W-R)+'" y2="'+ry.toFixed(1)+'" stroke="#0ca30c" stroke-width="1.5" stroke-dasharray="6 3"/>';
+      g += '<text x="'+(L+6)+'" y="'+(ry-6).toFixed(1)+'" class="dax" fill="#0ca30c" textLength="'+Math.min(iw-12, pn.ref.t.length*5.6).toFixed(0)+'" lengthAdjust="spacingAndGlyphs">'+esc(pn.ref.t)+'</text>';
+    }
+
+    /* future scenarios, dashed */
+    g += '<path d="'+path(pn.b,3)+'" fill="none" stroke="#eb6834" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>';
+    g += '<path d="'+path(pn.a,3)+'" fill="none" stroke="#2a78d6" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>';
+    /* past, solid */
+    g += '<path d="'+path(pn.past,0)+'" fill="none" stroke="#2a78d6" stroke-width="2.5" stroke-linejoin="round"/>';
+
+    /* markers + hover targets */
+    function marks(vals, startIdx, colour, kind){
+      vals.forEach(function(v,i){
+        var idx = startIdx+i, x = sx(idx), y = sy(v);
+        if(kind==="future" && i===0) return;
+        g += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4.5" fill="'+colour+'" stroke="#fff" stroke-width="2"/>';
+        var val = pn.log && v<1 ? v.toFixed(3) : (v>=100? v.toFixed(0) : v.toFixed(2));
+        g += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="14" fill="transparent" class="dhit" '+
+             'data-t="'+esc(YEARS[idx]+' · '+val+' '+pn.unit+(kind==="future"?' · projected':' · measured/observed'))+'"/>';
+      });
+    }
+    marks(pn.past, 0, "#2a78d6", "past");
+    marks(pn.b, 3, "#eb6834", "future");
+    marks(pn.a, 3, "#2a78d6", "future");
+
+    /* end labels */
+    /* end labels: keep them off each other AND inside the plot box, so they never
+       fall into the axis ticks on the log panels */
+    var ya = sy(pn.a[3]), yb = sy(pn.b[3]);
+    var above = yb < ya;
+    var clamp = function(y){ return Math.max(T+11, Math.min(T+ih-7, y)); };
+    g += '<text x="'+(sx(6)-6)+'" y="'+clamp(yb + (above?-11:17)).toFixed(1)+'" class="dax" fill="#eb6834" text-anchor="end">purpose-built</text>';
+    g += '<text x="'+(sx(6)-6)+'" y="'+clamp(ya + (above?17:-11)).toFixed(1)+'" class="dax" fill="#2a78d6" text-anchor="end">iterated</text>';
+
+    /* x axis */
+    g += '<line x1="'+L+'" y1="'+(T+ih)+'" x2="'+(W-R)+'" y2="'+(T+ih)+'" stroke="#c3c2b7" stroke-width="1"/>';
+    YEARS.forEach(function(y,i){
+      g += '<text x="'+sx(i).toFixed(1)+'" y="'+(T+ih+18)+'" class="dax" text-anchor="middle">'+y+'</text>';
+    });
+    g += '<text x="'+L+'" y="'+(T-10)+'" class="dttl">'+esc(pn.title)+' · '+esc(pn.unit)+(pn.log?' (log)':'')+'</text>';
+    g += '</svg>';
+    return g;
+  }
+
+  function renderDecades(){
+    var h = '<div class="card"><h3>Thirty years back, thirty years forward</h3>' +
+      '<p class="sub" style="margin-bottom:8px">The rule: take the technology three decades back, step it forward in tens to the present, ' +
+      'check the method retrodicts, then step it forward the same way. Solid is what happened. Dashed is what follows if the ' +
+      'stated conditions hold — <b>iterated</b> is today\'s technology simply getting better on its own curve. ' +
+      '<b>Purpose-built</b> is what happens if somebody designs a cold engine for this size, and technologies ' +
+      'currently in papers and low-volume production become ordinary.</p>' +
+      '<div class="dlegend">' +
+      '<span><i style="background:#2a78d6"></i>measured / observed, and current technology iterated</span>' +
+      '<span><i style="background:#eb6834"></i>purpose-built + emerging</span>' +
+      '<span><i class="dashline"></i>dashed = projected, not measured</span>' +
+      '</div>';
+
+    PANELS.filter(function(pn){ return pn.hero; }).forEach(function(pn){
+      h += '<figure class="dfig hero">' + drawPanel(pn) + '<figcaption>' + pn.note + '</figcaption></figure>';
+    });
+    h += '<div class="dgrid">';
+    PANELS.filter(function(pn){ return !pn.hero; }).forEach(function(pn){
+      h += '<figure class="dfig">' + drawPanel(pn) + '<figcaption>' + pn.note + '</figcaption></figure>';
+    });
+    h += '</div>';
+
+    h += '<div class="flag hard"><b>Read the first panel again, because it is the one that argues with the optimism.</b> ' +
+      'Cell energy density improved 2.8× between 1996 and 2026 and battery price fell 65-fold. The system mass fell from ' +
+      '27.9 kg to 12.2 kg — barely 2.3× — and the curve is visibly flattening. Three decades of extraordinary battery progress ' +
+      'bought half the weight, because the battery was never the whole problem. The chiller, the frame and the plumbing did ' +
+      'not move, and they did not move because nobody was manufacturing them at this scale. ' +
+      '<b>Another thirty years of the same curves lands at about 9.6 kg. Volume lands at 6.0 kg in ten.</b></div>' +
+
+      '<div class="flag"><b>What is deliberately not on these charts.</b> Anything with no measured history: solid-state cells ' +
+      '(zero all-solid cells in customer products anywhere as of 2026, with 2027–28 timelines that have moved before), ' +
+      'lithium-sulfur, magnetocaloric cooling. They may all arrive. None of them has a series you could have retrodicted, ' +
+      'so putting them on a chart would mean drawing a line through a single hopeful point.</div>' +
+
+      '<details class="src"><summary>Data behind these charts</summary><ul>' +
+      '<li><b>Cell specific energy</b> — 80 Wh/kg (1991) and 250 Wh/kg (2018) from Ziegler &amp; Trancik (2021); intermediate decades interpolated at the implied 4.3%/yr. 2026 = 275 Wh/kg measured (BAK INR4695-330B). Frontier = 450 Wh/kg (Amprius SiCore, 2025, low volume).</li>' +
+      '<li><b>Battery price</b> — 13%/yr real decline, 20.4% per doubling, Ziegler &amp; Trancik (2021). Indexed rather than absolute, because retail single-cell and OEM pack prices are not the same series and mixing them would be dishonest.</li>' +
+      '<li><b>Solar module price</b> — $106.09/W (1976) to $0.377/W (2019), Our World in Data; −12.3%/yr implied, ~20% per doubling.</li>' +
+      '<li><b>System mass</b> — the same specification rebuilt with each decade\'s available parts. Battery from the density series; chiller, solar, frame and electronics are judgement, cross-checked against what was actually purchasable in each decade rather than extrapolated.</li>' +
+      '</ul></details></div>';
+
+    $('decades').innerHTML = h;
+  }
+
+
+  /* ---- the mass panel is the only design-dependent chart ----
+     Recomputed from a loaded session's governing number and run time. The cell-energy,
+     battery-price and solar-price panels are technology history and are left alone. */
+  var DESIGN = { qc:60, hours:8, area:1.60, name:"Pit Cooler 5000" };
+
+  var DECADE_TECH = [
+    /* year · pack Wh/kg · COP · auxiliaries W (fan+pump+electronics) · chiller kg · everything else kg
+       Calibrated so that at Qc 60 W / 8 h this reproduces the canonical series exactly:
+       27.9 / 18.9 / 14.1 / 12.3 kg. */
+    {y:1996, pack:67.3,  cop:1.00, aux:39.0, chill:7.00, other:9.09},
+    {y:2006, pack:102.0, cop:1.10, aux:31.0, chill:4.50, other:7.68},
+    {y:2016, pack:155.7, cop:1.15, aux:27.5, chill:3.20, other:6.77},
+    {y:2026, pack:182.0, cop:1.20, aux:25.0, chill:2.70, other:6.28}   /* 18650 ENERGY cell, per configuration B — not the 21700 */
+  ];
+  var DECADE_A = [
+    {y:2036, pack:213.9, cop:1.40, aux:22.5, chill:2.55, other:5.87},
+    {y:2046, pack:242.6, cop:1.60, aux:21.2, chill:2.42, other:5.58},
+    {y:2056, pack:275.1, cop:1.80, aux:20.0, chill:2.32, other:5.35}
+  ];
+  var DECADE_B = [
+    {y:2036, pack:333.0, cop:2.50, aux:17.5, chill:1.60, other:4.90},
+    {y:2046, pack:430.4, cop:3.30, aux:14.2, chill:0.95, other:4.27},
+    {y:2056, pack:556.0, cop:4.00, aux:12.0, chill:0.60, other:3.80}
+  ];
+  function massAt(t){
+    var draw = DESIGN.qc/t.cop + t.aux;
+    return t.chill + (draw*DESIGN.hours)/t.pack + t.other;
+  }
+  function recomputeMassPanel(){
+    var pn = PANELS.filter(function(x){ return x.key === "mass"; })[0];
+    pn.past = DECADE_TECH.map(massAt).map(function(v){ return Math.round(v*10)/10; });
+    var now = pn.past[3];
+    pn.a = [now].concat(DECADE_A.map(massAt).map(function(v){ return Math.round(v*10)/10; }));
+    pn.b = [now].concat(DECADE_B.map(massAt).map(function(v){ return Math.round(v*10)/10; }));
+    pn.title = "System mass, " + DESIGN.name;
+  }
+
+  $('loadSession').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var d; try { d = JSON.parse(fr.result); }
+      catch(err){ alert("That file is not valid JSON, so nothing has been changed."); return; }
+      var pr = d.project || {}, inp = d.inputs || {};
+      var qc = (inp.d_qc != null ? inp.d_qc : pr.governingNumber);
+      if(qc == null || !isFinite(qc)){ alert("No governing number found in that file."); return; }
+      DESIGN.qc = +qc;
+      DESIGN.hours = (inp.d_hours != null && isFinite(inp.d_hours)) ? +inp.d_hours : DESIGN.hours;
+      DESIGN.area = (pr.interface && pr.interface.area_m2 != null) ? +pr.interface.area_m2 : DESIGN.area;
+      DESIGN.name = (pr.name || "your design").split("—")[0].trim();
+      var flux = (pr.interface && pr.interface.flux_W_per_m2) || 41;
+      recomputeMassPanel(); renderDecades();
+      $('sessionState').innerHTML = '<b style="color:var(--measured)">Loaded: ' + esc(DESIGN.name) +
+        '</b> — Qc ' + fmt(DESIGN.qc,0) + ' W, ' + fmt(DESIGN.hours,1) + ' h, ' + fmt(DESIGN.area,2) +
+        ' m² interface (ceiling ~' + fmt(DESIGN.area*flux,0) + ' W). The mass panel below is now your design; ' +
+        'the other three are unchanged technology history.';
+      document.getElementById('decades').scrollIntoView({block:'start'});
+      e.target.value = "";
+    };
+    fr.readAsText(f);
+  });
+
+  recomputeMassPanel();
+  renderDecades();
+  /* chart hover */
+  document.addEventListener('mouseover', function(e){
+    if(!e.target.classList || !e.target.classList.contains('dhit')) return;
+    var t = $('dtip'); t.textContent = e.target.dataset.t;
+    var r = e.target.getBoundingClientRect();
+    t.style.left = (r.left + r.width/2 + 12) + 'px';
+    t.style.top  = (r.top - 6) + 'px';
+    t.style.opacity = 1;
+  });
+  document.addEventListener('mouseout', function(e){
+    if(e.target.classList && e.target.classList.contains('dhit')) $('dtip').style.opacity = 0;
+  });
+
+})();
+</script>
+</body>
+</html>
